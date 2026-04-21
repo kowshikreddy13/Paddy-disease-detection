@@ -1,0 +1,9 @@
+Flask>=2.0
+numpy>=1.21
+Pillow>=9.0
+tensorflow>=2.10
+torch>=1.12
+torchvision>=0.13
+Werkzeug>=2.0
+# optional: required to reconstruct ViT from state_dict
+timm>=0.6.13

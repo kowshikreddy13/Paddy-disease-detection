@@ -1,0 +1,67 @@
+# Paddy Leaf Disease Detection - Project Architecture
+
+## Overview
+This project is a full-stack, AI-powered web application designed for diagnosing diseases in paddy (rice) crops. It utilizes a deep learning ensemble approach, combining a Convolutional Neural Network (CNN) and a Vision Transformer (ViT) to provide accurate disease classification from uploaded images.
+
+## Technical Stack
+- **Backend**: Flask (Python)
+- **Frontend**: HTML5, CSS3, JavaScript (Vanilla), Jinja2 templates
+- **ML Frameworks**: TensorFlow/Keras (CNN), PyTorch (ViT)
+- **Image Processing**: PIL (Pillow), NumPy
+- **Deployment**: Local Flask development server (can be served via Gunicorn/Waitress)
+
+## Project Structure
+```text
+Disease/
+├── models/                     # Shared models directory (top-level)
+│   ├── cnn_paddy_disease.h5    # Multi-class CNN model (Keras)
+│   └── vit_paddy_doctor_...pth # Vision Transformer model (PyTorch)
+├── project/                    # Main application code
+│   ├── app.py                  # Flask application entry point and routes
+│   ├── requirements.txt        # Python dependencies
+│   ├── static/                 # Static assets (CSS, JS, Images)
+│   ├── templates/              # HTML templates (about.html, index.html, etc.)
+│   ├── uploads/                # Temporary storage for uploaded images
+│   └── utils/
+│       └── model_loader.py     # ML ensemble logic and model preprocessing
+└── venv/                       # Python virtual environment
+```
+
+## Architecture Components
+
+### 1. Backend (Flask)
+The Flask backend (`app.py`) manages the core application logic:
+- **Routing**: Serves the frontend pages (`/`, `/diagnosis`, `/recommendations`) and API endpoints (`/predict`, `/debug_predict`, `/admin/set_weights`).
+- **Image Handling**: Processes image uploads, secures filenames, and stores them temporarily in the `uploads/` directory.
+- **Ensemble Management**: Initializes the `ModelEnsemble` class and coordinates predictions between models.
+- **Heuristic Logic**: Implements post-processing rules (disambiguation) to refine results for specific disease classes with high overlap (e.g., Dead Heart vs Bacterial Panicle Blight).
+
+### 2. AI/ML Implementation (Ensemble)
+Located in `utils/model_loader.py`, the `ModelEnsemble` class handles:
+- **Model Loading**: 
+  - Loads a TensorFlow `.h5` model (CNN).
+  - Loads a PyTorch `.pth` model (ViT), with support for TorchScript and `state_dict` reconstruction using `timm`.
+- **Preprocessing**: 
+  - CNN: Resizes to 224x224, scales pixels to [0, 1].
+  - ViT: Resizes to 224x224, ToTensor, and ImageNet normalization.
+- **Prediction Logic**:
+  - Performs independent predictions from both models.
+  - Normalizes outputs (softmax/scaling).
+  - Computes a weighted average of probabilities (default: 60% CNN, 40% ViT).
+- **Recommendations**: Map predicted labels to specific agronomic treatments and management advice.
+
+### 3. Frontend (UI/UX)
+- **Responsive Design**: Uses modern CSS for a premium, mobile-friendly interface.
+- **Interactive Diagnosis**: JavaScript-driven image upload and real-time prediction display.
+- **Visualization**: Displays disease labels, confidence percentages, and actionable recommendations.
+
+## Data Flow
+1. User uploads an image via the `/diagnosis` page.
+2. `app.py` receives the file and saves it to `uploads/`.
+3. `ModelEnsemble.predict_probs()` is called with the image path.
+4. Images are preprocessed separately for CNN and ViT.
+5. Both models generate class probabilities.
+6. The ensemble logic merges the results using configured weights.
+7. Flask applies heuristic disambiguation to the final label.
+8. The result (disease, confidence, recs) is returned as JSON to the frontend.
+9. JavaScript updates the UI to show the diagnosis.

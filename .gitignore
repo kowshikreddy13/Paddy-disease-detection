@@ -1,0 +1,9 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+models/*.h5
+models/*.pt
+models/*.pth
+uploads/
